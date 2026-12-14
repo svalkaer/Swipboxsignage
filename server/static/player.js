@@ -76,8 +76,6 @@
       });
     },
     text(box, c) {
-      // follow the layout's tile opacity; an invalid colour is ignored and the default tile colour shows
-      box.style.background = `color-mix(in srgb, ${c.background} calc(var(--tile-alpha, 1) * 100%), transparent)`;
       box.innerHTML = `<div class="text" style="font-size:${Number(c.size) || 48}px;text-align:${esc(c.align)}">${esc(c.text)}</div>`;
     },
     media(box, c) {
@@ -117,6 +115,15 @@
     stage.appendChild(img);
   }
 
+  // per-tile colours and opacity; an invalid colour is ignored by the browser and the default shows
+  function styleBox(el, box, c) {
+    if (el.classList.contains('full')) return; // image / web page tiles have no panel
+    const alpha = c.opacity == null ? 'var(--tile-alpha, 1)' : Number(c.opacity) / 100;
+    if (c.background) box.style.background = `color-mix(in srgb, ${c.background} calc(${alpha} * 100%), transparent)`;
+    else if (c.opacity != null) box.style.background = `rgba(22, 33, 46, ${alpha})`;
+    if (c.text_color) box.style.color = c.text_color;
+  }
+
   function renderLayout(layout) {
     clear();
     renderBackground(layout.background);
@@ -148,6 +155,7 @@
       };
       try { const c = r(box, t.config || {}, ctx); if (typeof c === 'function') cleanups.push(c); }
       catch (e) { box.textContent = `Widget error: ${e.message}`; }
+      styleBox(el, box, t.config || {});
     }
   }
 

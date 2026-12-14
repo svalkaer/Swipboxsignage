@@ -137,6 +137,13 @@ function configField(key, spec, value, set) {
   if (spec.type === 'bool') input = h('input', { type: 'checkbox', checked: !!v, onchange: e => set(e.target.checked) });
   else if (spec.type === 'select') input = h('select', { onchange: e => set(e.target.value) }, spec.options.map(o => h('option', { value: o, selected: o === v }, o)));
   else if (spec.type === 'text') input = h('textarea', { value: v ?? '', oninput: e => set(e.target.value) });
+  else if (spec.type === 'color') input = h('input', { type: 'color', value: v || '#000000', oninput: e => set(e.target.value) });
+  else if (spec.type === 'percent') { // null = follow the layout
+    const out = h('span', { class: 'muted' }, v == null ? 'layout' : `${v}%`);
+    const range = h('input', { type: 'range', min: 0, max: 100, value: v ?? 100, oninput: e => { set(+e.target.value); out.textContent = `${e.target.value}%`; } });
+    const reset = e => { set(null); range.value = 100; out.textContent = 'layout'; e.target.dispatchEvent(new Event('change', { bubbles: true })); };
+    input = h('div', { class: 'row' }, range, out, h('button', { type: 'button', class: 'ghost small', onclick: reset }, 'Reset'));
+  }
   else if (spec.type === 'number') input = h('input', { type: 'number', step: 'any', value: v, oninput: e => set(e.target.value === '' ? null : +e.target.value), style: 'width:auto' });
   else input = h('input', { value: v ?? '', oninput: e => set(e.target.value) });
   return h('label', {}, key.replace(/_/g, ' '), input);

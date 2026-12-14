@@ -116,3 +116,11 @@ def test_pages_revalidate_but_media_may_cache():
     login()
     url = c.post("/api/admin/media", files={"file": ("b.png", b"\x89PNG")}).json()["url"]
     assert "cache-control" not in c.get(url).headers
+
+
+def test_panel_widgets_get_style_fields():
+    reg = widgets.public_registry()
+    for name in ("clock", "weather", "rss", "text"):
+        assert {"background", "text_color", "opacity"} <= reg[name]["schema"].keys()
+    assert reg["text"]["schema"]["background"]["default"] == "#1d2a3a"  # widget's own default wins
+    assert "opacity" not in reg["media"]["schema"]  # full-bleed tiles have no panel

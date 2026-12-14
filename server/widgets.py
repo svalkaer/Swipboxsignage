@@ -93,7 +93,7 @@ WIDGETS = {
             "text": {"type": "text", "default": ""},
             "size": {"type": "number", "default": 48},
             "align": {"type": "select", "options": ["left", "center", "right"], "default": "center"},
-            "background": {"type": "string", "default": "#1d2a3a"},
+            "background": {"type": "color", "default": "#1d2a3a"},
         },
     },
     "media": {
@@ -111,6 +111,17 @@ WIDGETS = {
         },
     },
 }
+
+# Panel styling shared by every widget that draws a panel (media and web page fill their tile instead).
+# opacity None = follow the layout's tile opacity.
+STYLE = {
+    "background": {"type": "color", "default": "#16212e"},
+    "text_color": {"type": "color", "default": "#f2f4f7"},
+    "opacity": {"type": "percent", "default": None},
+}
+for _name in ("clock", "weather", "rss", "text"):
+    WIDGETS[_name]["schema"] = {**WIDGETS[_name]["schema"],
+                                **{k: v for k, v in STYLE.items() if k not in WIDGETS[_name]["schema"]}}
 
 _cache = {}
 
