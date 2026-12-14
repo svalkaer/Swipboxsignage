@@ -76,7 +76,8 @@
       });
     },
     text(box, c) {
-      box.style.background = c.background;
+      // follow the layout's tile opacity; an invalid colour is ignored and the default tile colour shows
+      box.style.background = `color-mix(in srgb, ${c.background} calc(var(--tile-alpha, 1) * 100%), transparent)`;
       box.innerHTML = `<div class="text" style="font-size:${Number(c.size) || 48}px;text-align:${esc(c.align)}">${esc(c.text)}</div>`;
     },
     media(box, c) {
