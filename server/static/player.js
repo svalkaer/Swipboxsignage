@@ -213,10 +213,13 @@
   }
 
   async function startPreview() {
+    // live preview: the admin editor posts its unsaved layout on every change
+    let live = false;
+    addEventListener('message', e => { if (e.origin === location.origin && e.data?.layout) { live = true; renderLayout(e.data.layout); } });
     try {
       const layout = await api(`/api/admin/layouts/${encodeURIComponent(preview)}`);
-      renderLayout(layout);
-    } catch { stage.innerHTML = '<div class="msg">Preview kræver login i admin</div>'; }
+      if (!live) renderLayout(layout); // an edit that arrived first wins over the saved copy
+    } catch { if (!live) stage.innerHTML = '<div class="msg">Preview kræver login i admin</div>'; }
   }
 
   if (!preview && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });

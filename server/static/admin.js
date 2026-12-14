@@ -166,10 +166,11 @@ function editor(layout, mediaList) {
   const tiles = structuredClone(layout.tiles);
   const bg = { url: '', fit: 'cover', opacity: 100, blur: 0, color: '#0e1621', tile_opacity: 100, ...layout.background };
   const box = h('div');
-  const frame = h('iframe', { class: 'preview', src: `/player?preview=${layout.id}` });
+  const frame = h('iframe', { class: 'preview', src: `/player?preview=${layout.id}`, onload: () => push() });
   const G = REG.grid;
+  const push = () => frame.contentWindow?.postMessage({ layout: { id: layout.id, tiles, background: bg } }, location.origin);
 
-  const renderTiles = () => box.replaceChildren(...tiles.map((t, idx) => {
+  const renderTiles = () => { box.replaceChildren(...tiles.map((t, idx) => {
     const spec = REG.widgets[t.widget].schema;
     for (const [k, s] of Object.entries(spec)) if (t.config[k] === undefined) t.config[k] = s.default;
     const num = (k, min, max) => h('label', { class: 'muted' }, `${k} `, h('input', { type: 'number', min, max, value: t[k], oninput: e => { t[k] = +e.target.value; } }));
@@ -180,7 +181,7 @@ function editor(layout, mediaList) {
         num('x', 0, G - 1), num('y', 0, G - 1), num('w', 1, G), num('h', 1, G),
         h('button', { class: 'ghost small', onclick: () => { tiles.splice(idx, 1); renderTiles(); } }, 'Remove')),
       h('div', { class: 'cfg' }, Object.entries(spec).map(([k, s]) => configField(k, s, t.config[k], v => { t.config[k] = v; }))));
-  }));
+  })); push(); };
   renderTiles();
 
   const save = async () => {
@@ -190,13 +191,14 @@ function editor(layout, mediaList) {
   const add = () => { tiles.push({ id: Math.random().toString(36).slice(2, 10), widget: 'clock', x: 0, y: 0, w: 4, h: 3, config: {} }); renderTiles(); };
   const del = async () => { if (confirm('Delete layout?')) { await api(`/api/admin/layouts/${layout.id}`, { method: 'DELETE' }); currentLayout = null; layouts(); } };
 
-  return h('div', {},
+  return h('div', { oninput: push, onchange: push }, // bubbles up after each field's own handler
     h('div', { class: 'card' },
       h('div', { class: 'row', style: 'margin-bottom:12px' }, name, h('button', { onclick: save }, 'Save'), h('button', { class: 'danger small', onclick: del }, 'Delete')),
       h('p', { class: 'muted' }, `Grid is ${G}×${G} on a 1920×1080 screen. x/y = top-left cell, w/h = size in cells.`),
       box, h('button', { class: 'ghost small', onclick: add }, '+ Tile')),
     backgroundCard(bg, mediaList),
-    h('div', { class: 'card' }, h('h3', {}, 'Preview (after save)'), frame));
+    h('div', { class: 'card' }, h('h3', {}, 'Preview'),
+      h('p', { class: 'muted' }, 'Updates live. Weather and RSS data for new tiles appear after Save.'), frame));
 }
 
 // ---------- media ----------

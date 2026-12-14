@@ -71,6 +71,15 @@ _c.close()
 
 app = FastAPI(title="SwipBox Digital Signage", docs_url=None, redoc_url=None)
 
+
+@app.middleware("http")
+async def revalidate(request: Request, call_next):
+    # pages and scripts must pick up updates at once; media names are unique so they may cache
+    response = await call_next(request)
+    if not request.url.path.startswith("/media/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
 # ---------- auth ----------
 SESSIONS = set()  # shortcut: in-memory admin sessions, lost on restart; replace with Entra ID OIDC in phase 2
 

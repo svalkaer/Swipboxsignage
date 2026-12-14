@@ -108,3 +108,11 @@ def test_layout_background():
     assert signage.playlist_payload(
         c.post("/api/admin/playlists", json={"name": "P", "items": [{"layout_id": lid, "seconds": 10}]}).json()["id"]
     )[0]["layout"]["background"]["blur"] == 6
+
+
+def test_pages_revalidate_but_media_may_cache():
+    assert c.get("/static/player.js").headers["cache-control"] == "no-cache"
+    assert c.get("/player").headers["cache-control"] == "no-cache"
+    login()
+    url = c.post("/api/admin/media", files={"file": ("b.png", b"\x89PNG")}).json()["url"]
+    assert "cache-control" not in c.get(url).headers
